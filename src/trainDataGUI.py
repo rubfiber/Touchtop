@@ -15,8 +15,8 @@ background_color = QtGui.QColor(255, 255, 255)
 distance_outer_inner = 10 # distance between circle and outer circle
 starting_offset_x = radius
 starting_offset_y = radius
-step_x = radius * 4 # how far each space press moves the circle (x)
-step_y = radius * 4 # how far each space press moves the circle (y)
+step_x = radius * 40 # how far each space press moves the circle (x)
+step_y = radius * 40 # how far each space press moves the circle (y)
 touch_count = 3 # how many times the touch should be recorded
 
 POST = 0.6
@@ -60,29 +60,28 @@ class MainWindow(QMainWindow):
         self.painter.end()
 
     def keyPressEvent(self, event):
-        if type(event) == QtGui.QKeyEvent and event.key() == QtCore.Qt.Key.Key_Space:
-            t = time.perf_counter()
+        if event.key() != QtCore.Qt.Key.Key_Space or event.isAutoRepeat():
+            return
 
-            self.click += 1
-            key = self.click % 3
-            if key == 2: self.pos_x += step_x
-            print(str(self.pos_x))
-            label = (self.pos_x / self.w, self.pos_y / self.h)
-            QtCore.QTimer.singleShot(int(POST * 1000 + 100), lambda: self.save(t + POST, label))
+        t = time.perf_counter()
+        label = (self.pos_x / self.w, self.pos_y / self.h)
+        QtCore.QTimer.singleShot(int(POST * 1000) + 100,
+                                 lambda: self.save(t + POST, label))
 
-            if self.pos_x >= self.w - radius * 2: # edge of screen
-                print("width")
-                if self.pos_y >= self.h - radius * 2: #finish
-                    print("end")
-                    QtCore.QTimer.singleShot(int(POST * 1000 + 100), self.end)
+        self.click += 1
+        if self.click % touch_count != touch_count - 1:
+            return
 
-            self.update()
-            self.pos_y += step_y
-            self.pos_x = 0
-            print("POS: " + str(self.pos_x) + ", " + str(self.pos_y))
-            print (str(self.h - radius * 2))
+        next_x = self.pos_x + step_x
+        if next_x > self.w - radius:
+            next_x = starting_offset_x
+            next_y = self.pos_y + step_y
+            if next_y > self.h - radius:
+                QtCore.QTimer.singleShot(int(POST * 1000) + 200, self.end)
+                return
+            self.pos_y = next_y
+        self.move_circle(next_x, self.pos_y)
 
-            self.move_circle(self.pos_x, self.pos_y)
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.w = self.width()
@@ -101,13 +100,16 @@ class MainWindow(QMainWindow):
 
 
 if __name__ == "__main__":
+    print("START")
     app = QApplication(sys.argv)
     rec = Recorder()
     window = MainWindow(rec)
 
     try:
         window.show()
+        print("window on")
         sys.exit(app.exec())
     finally:
         rec.on_close()
+        print("window off")
 
