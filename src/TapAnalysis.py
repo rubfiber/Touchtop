@@ -1,4 +1,5 @@
 import numpy as np, matplotlib.pyplot as plt
+# Vibe coded to see the npz file (not needed in the actual project, just for analyzing data)
 X = np.load("taps.npz")["X"]
 amp = X[:, :, 1]                                  # (N, 28)
 
